@@ -23,15 +23,52 @@ public class DisplayImage : BaseInstruction
         // Show the image in a WPF window
         var thread = new System.Threading.Thread(() =>
         {
-            var window = new Window
+            try
             {
-                Title = "CVM Image",
-                Width = bitmapImage.PixelWidth,
-                Height = bitmapImage.PixelHeight + 30
-            };
-            var imgControl = new System.Windows.Controls.Image { Source = bitmapImage };
-            window.Content = imgControl;
-            window.ShowDialog();
+                // Determine a reasonable maximum size (80% of the working area) so very large images fit the screen
+                var workArea = SystemParameters.WorkArea;
+                double maxW = workArea.Width * 0.8;
+                double maxH = workArea.Height * 0.8;
+
+                var window = new Window
+                {
+                    Title = "CVM Image",
+                    SizeToContent = SizeToContent.WidthAndHeight,
+                    MaxWidth = Math.Max(200, maxW),
+                    MaxHeight = Math.Max(200, maxH),
+                    Topmost = true,
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                    ShowActivated = true,
+                    ResizeMode = ResizeMode.CanResize
+                };
+
+                // Ensure the window is activated and brought to front when loaded
+                window.Loaded += (_, __) =>
+                {
+                    try
+                    {
+                        window.Activate();
+                        // Toggling Topmost ensures it appears above other windows on some OS/window-manager setups
+                        window.Topmost = true;
+                        window.Topmost = false;
+                    }
+                    catch { }
+                };
+
+                var imgControl = new System.Windows.Controls.Image
+                {
+                    Source = bitmapImage,
+                    Stretch = System.Windows.Media.Stretch.Uniform,
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                    VerticalAlignment = System.Windows.VerticalAlignment.Center
+                };
+                window.Content = imgControl;
+                window.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("DisplayImage thread error: " + ex);
+            }
         });
         thread.SetApartmentState(System.Threading.ApartmentState.STA);
         thread.Start();

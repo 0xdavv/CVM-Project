@@ -1,25 +1,29 @@
-﻿loadstring "Calculating (2 + 3) - 1"
+﻿loadstring "--- Phase 1: Math Calculation ---"
 writestring
 loadint 2
 loadint 3
 add
 loadint 1
 subtract
-loadstring "The result is"
+loadstring "The result of (2 + 3) - 1 is:"
 writestring
-* writestring
-
-loadstring "--- Testing Task 4 ---"
 writestring
 
-loadstring "Five plus one is:"
+loadstring "--- Phase 2: Incr and Decr ---"
 writestring
 loadint 5
 incr
+loadstring "5 incremented is:"
+writestring
 writestring
 
-loadstring "Five minus one is:"
-writestring
 loadint 5
 decr
+loadstring "5 decremented is:"
 writestring
+writestring
+
+loadstring "--- Phase 3: Image Display ---"
+writestring
+loadimage "C:/Users/adenu/Downloads/test.jpg"
+* displayimage

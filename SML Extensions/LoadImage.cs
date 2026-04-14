@@ -17,9 +17,14 @@ public class LoadImage : BaseInstructionWithOperand
 
         try
         {
-            // Load the image as a BitmapImage
-            var image = new System.Windows.Media.Imaging.BitmapImage(new Uri(Path.GetFullPath(path)));
-            VirtualMachine.Stack.Push(image);
+            // Load the image as a BitmapImage and fully cache it so it can be used across threads
+            var bmp = new System.Windows.Media.Imaging.BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bmp.UriSource = new Uri(Path.GetFullPath(path));
+            bmp.EndInit();
+            bmp.Freeze();
+            VirtualMachine.Stack.Push(bmp);
         }
         catch (Exception ex)
         {
