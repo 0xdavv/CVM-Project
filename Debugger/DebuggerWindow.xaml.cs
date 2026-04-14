@@ -28,8 +28,31 @@ namespace Debugger
 
         public void Populate(IDebugFrame debugFrame, Stack stack)
         {
-            // ToDo: Populate the codeListBox and stackListBox from the debugFrame and stack.
-            // Highlight the CurrentInstruction in the codeListBox.
+            // Populate the code list box
+            codeListBox.Items.Clear();
+            foreach (var instruction in debugFrame.CodeFrame)
+            {
+                var item = new ListBoxItem
+                {
+                    Content = instruction.ToString()
+                };
+
+                // Highlight the current instruction
+                if (instruction == debugFrame.CurrentInstruction)
+                {
+                    item.Background = System.Windows.Media.Brushes.Yellow;
+                    item.FontWeight = System.Windows.FontWeights.Bold;
+                }
+
+                codeListBox.Items.Add(item);
+            }
+
+            // Populate the stack list box (top of stack first)
+            stackListBox.Items.Clear();
+            foreach (var item in stack)
+            {
+                stackListBox.Items.Add(item?.ToString() ?? "null");
+            }
         }
 
         private void continueButton_Click(object sender, RoutedEventArgs e)

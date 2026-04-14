@@ -30,6 +30,6 @@ public abstract class BaseInstruction: IInstruction
     /// <remarks>
     /// This property may return <c>null</c> if a Virtual Machine instance has not been set.
     /// </remarks>
-    public CustomVirtualMachine? VirtualMachine { get; set; }
+    public IVirtualMachine? VirtualMachine { get; set; }
     #endregion
 }

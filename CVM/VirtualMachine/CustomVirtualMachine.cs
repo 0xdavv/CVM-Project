@@ -6,7 +6,7 @@ using Microsoft.Extensions.Hosting;
 /// <summary>
 /// Implements the Custom Virtual Machine (CVM) virtual machine 
 /// </summary>
-public sealed class CustomVirtualMachine
+public sealed class CustomVirtualMachine : IVirtualMachine
 {
     #region Constants
     private const string CompilationErrorMessage = "An CVM compilation error has occurred at line {0}.\r\n\r\n{1}\r\n";
@@ -19,6 +19,7 @@ public sealed class CustomVirtualMachine
 
     #region Fields
     private IDebugger? debugger = null;
+    private readonly HashSet<int> breakpoints = new();
     private readonly List<IInstruction?> program = [];
     private readonly Stack stack = new();
     #endregion
@@ -127,10 +128,17 @@ public sealed class CustomVirtualMachine
     /// <returns> A Debugger that implements IDebugger or null if none is required.</returns>
     private IDebugger CreateDebugger()
     {
-        // ToDo: If there are any breakpoints in the program, set the debugger feild by getting the IDebugger keyed service from the ServiceHost
-        // Make sure you also set the VirtualMachine property on the debugger to this instance of the CustomVirtualMachine
-
-        return null!; // This is a placeholder return value (although you can return null when there are no program breakpoints)
+        if (breakpoints.Count > 0)
+        {
+            // Get the IDebugger from the service container (it was loaded automatically by AssemblyLoader)
+            IDebugger? dbg = ServiceHost!.Services.GetKeyedService<IDebugger>("debugger");
+            if (dbg != null)
+            {
+                dbg.VirtualMachine = this;
+                return dbg;
+            }
+        }
+        return null!;
     }
 
     /// <summary>
@@ -153,7 +161,23 @@ public sealed class CustomVirtualMachine
                 // Give the instruction access to this virtual machine (and its stack)
                 instruction.VirtualMachine = this;
 
-                // ToDo (Task 6): Check for debugger breakpoint here (add later)
+                // Check if this line has a breakpoint and we have a debugger
+                if (debugger != null && breakpoints.Contains(ProgramCounter))
+                {
+                    // Build the CodeFrame: up to 4 before + current + up to 4 after
+                    int frameStart = Math.Max(0, ProgramCounter - 4);
+                    int frameEnd = Math.Min(program.Count - 1, ProgramCounter + 4);
+
+                    var codeFrame = new List<IInstruction>();
+                    for (int i = frameStart; i <= frameEnd; i++)
+                    {
+                        if (program[i] != null)
+                            codeFrame.Add(program[i]!);
+                    }
+
+                    var frame = new DebugFrame(instruction, codeFrame);
+                    debugger.Break(frame);
+                }
 
                 // Run the instruction
                 instruction.Run();
@@ -196,7 +220,25 @@ public sealed class CustomVirtualMachine
             tokens = instruction.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         }
 
-        // ToDo: Check for breakpoint on the instruction and mark it so that the runtime can break on it
+        // Check if this line starts with "* " (asterisk + space)
+        bool hasBreakpoint = instruction.StartsWith("* ");
+        if (hasBreakpoint)
+        {
+            breakpoints.Add(lineNumber);
+            instruction = instruction.Substring(2); // Remove the "* " prefix before parsing
+
+            // Re-tokenise after removing the prefix
+            if (instruction.Contains('"'))
+            {
+                tokens = instruction.Split('"', StringSplitOptions.RemoveEmptyEntries);
+                for (int i = 0; i < tokens.Length; i++)
+                    tokens[i] = tokens[i].Trim();
+            }
+            else
+            {
+                tokens = instruction.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            }
+        }
 
         // ToDo: Check for branching statement label and store it with the line number for runtime branching operations
 

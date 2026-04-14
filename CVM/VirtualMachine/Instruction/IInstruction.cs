@@ -16,5 +16,5 @@ public interface IInstruction
     /// A reference to the virtual machine 
     /// that is executing this instruction
     /// </summary>
-    CustomVirtualMachine VirtualMachine { set; }
+    IVirtualMachine VirtualMachine { set; }
 }
