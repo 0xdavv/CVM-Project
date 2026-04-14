@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "CVM": {
+      "commandName": "Project",
+      "commandLineArgs": "Sample.SML"
+    }
+  }
+}
