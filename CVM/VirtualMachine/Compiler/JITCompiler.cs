@@ -34,15 +34,26 @@ internal static class JITCompiler
     /// <remarks>May return <c>null</c> if no instruction is found matching the opcode.</remarks>
     internal static IInstructionWithOperand? CompileInstruction(string opcode, IServiceProvider hostServiceProvider, params string[] operands)
     {
+        // Step 1: Get the instruction from the container (same as the first overload)
+        IInstruction? instruction = hostServiceProvider.GetKeyedService<IInstruction>(opcode.ToLower());
 
-        // ToDo: Get the instruction from the service provider
-        // Check if the instruction implements IInstructionWithOperand
-        // If it does, cast it to IInstructionWithOperand
-        // Then set the operands on the instruction
-        // And return the instruction
-        // Otherwise, generate a useful error message
+        // Step 2: Check we found something
+        if (instruction == null)
+        {
+            throw new CVMCompilationException($"No instruction found matching opcode: {opcode}");
+        }
 
-        throw new NotImplementedException(); // Remove this line when you implement the method
+        // Step 3: Check it implements IInstructionWithOperand
+        if (instruction is not IInstructionWithOperand instructionWithOperand)
+        {
+            throw new CVMCompilationException($"Instruction '{opcode}' does not support operands.");
+        }
+
+        // Step 4: Set the operands
+        instructionWithOperand.Operands = operands;
+
+        // Step 5: Return it
+        return instructionWithOperand;
     }
     #endregion
 }

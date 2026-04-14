@@ -141,16 +141,34 @@ public sealed class CustomVirtualMachine
     {
         DateTime start = DateTime.Now;
 
-        // ToDo: Loop through the program and execute (Run) each instruction in turn
+        // Reset program counter to start at instruction 0
+        ProgramCounter = 0;
 
-        // ToDo: For debugging, if a debug line is hit you should construct a IDebugFrame instance and call the Break() method on the IDebugger instance stored in the debugger field.
+        while (ProgramCounter < program.Count)
+        {
+            IInstruction? instruction = program[ProgramCounter];
+
+            if (instruction != null)
+            {
+                // Give the instruction access to this virtual machine (and its stack)
+                instruction.VirtualMachine = this;
+
+                // ToDo (Task 6): Check for debugger breakpoint here (add later)
+
+                // Run the instruction
+                instruction.Run();
+            }
+
+            // Move to the next instruction
+            ProgramCounter++;
+        }
 
         long memUsed = System.Environment.WorkingSet;
         TimeSpan elapsed = DateTime.Now - start;
         Console.WriteLine(String.Format(
-                                    "\r\n\r\nExecution finished in {0} milliseconds. Memory used = {1} bytes. Press any key to exit.",
-                                    elapsed.Milliseconds,
-                                    memUsed));
+            "\r\n\r\nExecution finished in {0} milliseconds. Memory used = {1} bytes. Press any key to exit.",
+            elapsed.Milliseconds,
+            memUsed));
         Console.ReadKey();
     }
 
