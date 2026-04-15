@@ -17,11 +17,27 @@ public sealed class CustomVirtualMachine : IVirtualMachine
     private const string InvalidHostMessage = "No IHost host was found. Ensure the ServiceHost is set";
     #endregion
 
+    #region Public Methods
+    public void JumpToLabel(string labelName)
+    {
+        if (labels.TryGetValue(labelName, out int index))
+        {
+            // Set ProgramCounter to one BEFORE the target, because Run() will increment it after
+            ProgramCounter = index - 1;
+        }
+        else
+        {
+            throw new CVMRuntimeException($"Label '{labelName}' not found.");
+        }
+    }
+    #endregion
+
     #region Fields
     private IDebugger? debugger = null;
     private readonly HashSet<int> breakpoints = new();
     private readonly List<IInstruction?> program = [];
     private readonly Stack stack = new();
+    private readonly Dictionary<string, int> labels = new();
     #endregion
 
     #region Constructors
@@ -240,7 +256,38 @@ public sealed class CustomVirtualMachine : IVirtualMachine
             }
         }
 
-        // ToDo: Check for branching statement label and store it with the line number for runtime branching operations
+        // Also support lines where the asterisk was tokenized as a separate token (e.g. "* %label% ...")
+        if (tokens.Length > 0 && tokens[0].StartsWith("*"))
+        {
+            // Mark breakpoint
+            breakpoints.Add(lineNumber);
+
+            if (tokens[0].Length == 1)
+            {
+                // First token is just "*" so remove it
+                tokens = tokens.Skip(1).ToArray();
+            }
+            else
+            {
+                // Token starts with '*' but has more content (e.g. "*%label%"), strip leading '*'
+                tokens[0] = tokens[0].Substring(1);
+            }
+        }
+
+        // Check for a label like %addOne%
+        if (tokens.Length > 0 && tokens[0].StartsWith("%") && tokens[0].EndsWith("%"))
+        {
+            string labelName = tokens[0].Trim('%');
+            // Map label → program instruction index (current program.Count)
+            labels[labelName] = program.Count;
+
+            // Remove the label token, shift remaining tokens
+            tokens = tokens.Skip(1).ToArray();
+
+            // If this line contained only a label, there is nothing more to compile for this line
+            if (tokens.Length == 0)
+                return;
+        }
 
 
         // Validate there is a ServiceHost to get the instruction from
@@ -248,6 +295,9 @@ public sealed class CustomVirtualMachine : IVirtualMachine
         {
             throw new CVMCompilationException(message: InvalidHostMessage);
         }
+
+        if (tokens.Length == 0)
+            return;
 
         switch (tokens.Length)
         {

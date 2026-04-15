@@ -151,5 +151,40 @@ namespace Unit_Tests
 
             instruction.Run();
         }
+
+        [TestMethod]
+        public void Gtint_WhenValueGreater_JumpsToLabel()
+        {
+            var mockVM = new Mock<IVirtualMachine>();
+            var stack = new Stack();
+            stack.Push(3); // stack top = 3
+            mockVM.Setup(vm => vm.Stack).Returns(stack);
+            mockVM.Setup(vm => vm.ProgramCounter).Returns(0);
+
+            var instruction = new Gtint();
+            instruction.VirtualMachine = mockVM.Object;
+            instruction.Operands = new[] { "5", "myLabel" }; // 5 > 3, should jump
+
+            instruction.Run();
+
+            mockVM.Verify(vm => vm.JumpToLabel("myLabel"), Times.Once);
+        }
+
+        [TestMethod]
+        public void Equint_WhenEqual_JumpsToLabel()
+        {
+            var mockVM = new Mock<IVirtualMachine>();
+            var stack = new Stack();
+            stack.Push(5);
+            mockVM.Setup(vm => vm.Stack).Returns(stack);
+
+            var instruction = new Equint();
+            instruction.VirtualMachine = mockVM.Object;
+            instruction.Operands = new[] { "5", "targetLabel" };
+
+            instruction.Run();
+
+            mockVM.Verify(vm => vm.JumpToLabel("targetLabel"), Times.Once);
+        }
     }
 }

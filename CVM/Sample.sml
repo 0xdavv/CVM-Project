@@ -26,4 +26,14 @@ writestring
 loadstring "--- Phase 3: Image Display ---"
 writestring
 loadimage "C:/Users/adenu/Downloads/test.jpg"
-* displayimage
+displayimage
+
+loadstring "--- Phase 4: Looping Countdown ---"
+writestring
+loadint 10
+%loopStart% decr
+    * %loopStart% decr
+gtint 1 loopStart
+loadstring "Count ="
+writestring
+writestring
