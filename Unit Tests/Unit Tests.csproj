@@ -19,6 +19,7 @@
     <PackageReference Include="Moq" Version="4.20.70" />
     <PackageReference Include="MSTest.TestAdapter" Version="3.5.2" />
     <PackageReference Include="MSTest.TestFramework" Version="3.5.2" />
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="10.0.6" />
   </ItemGroup>
 
   <ItemGroup>

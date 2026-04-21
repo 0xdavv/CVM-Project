@@ -1,8 +1,10 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Reflection;
-using System.Xml.Schema;
-using System.Reflection;
+using System.Reflection.Metadata;
+using System.Text.Json;
+using System.Collections.Generic;
+
 namespace CVM.VirtualMachine;
 
 /// <summary>
@@ -30,6 +32,9 @@ internal static class AssemblyLoader
 
     /// <summary>
     /// Loads assemblies from the current directory that implement the specified interface
+    /// Uses a two-stage loading process:
+    /// 1. Safe inspection with MetadataLoadContext to check for relevant types (no code execution)
+    /// 2. Full loading and registration only if relevant types are found
     /// </summary>
     /// <param name="interfaceToLoad">The interface to search for.</param>
     /// <param name="services">The service collection to add found types to.</param>
@@ -38,33 +43,61 @@ internal static class AssemblyLoader
         // Get the folder where the CVM.exe lives
         string executingDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
 
-        // Loop through every .dll file in that folder
+        // Create a resolver with all dlls in the directory
+        var resolver = new PathAssemblyResolver(Directory.GetFiles(executingDirectory, "*.dll"));
+
         foreach (string dllFile in Directory.GetFiles(executingDirectory, "*.dll"))
         {
-            try
-            {
-                // Load the assembly
-                Assembly assembly = Assembly.LoadFrom(dllFile);
+            bool hasRelevantType = false;
 
-                // Find all types in the assembly that implement our interface
-                foreach (Type type in assembly.GetTypes())
+            // Step 1: Inspect safely with MetadataLoadContext (doesn't execute any code)
+            using (var metadataContext = new MetadataLoadContext(resolver))
+            {
+                try
                 {
-                    // Check: is this type a class (not abstract, not interface) AND does it implement interfaceToLoad?
-                    if (!type.IsAbstract && !type.IsInterface && interfaceToLoad.IsAssignableFrom(type))
+                    Assembly metaAssembly = metadataContext.LoadFromAssemblyPath(dllFile);
+
+                    foreach (Type type in metaAssembly.GetTypes())
                     {
-                        // Register it in the container. Key = class name in lowercase.
-                        // Activator.CreateInstance creates a new instance when needed.
-                        services.AddKeyedTransient(
-                            interfaceToLoad,
-                            type.Name.ToLower(),
-                            (sp, key) => Activator.CreateInstance(type)!
-                        );
+                        // Check by name since we can't use IsAssignableFrom across contexts
+                        if (!type.IsAbstract && !type.IsInterface)
+                        {
+                            foreach (Type iface in type.GetInterfaces())
+                            {
+                                if (iface.Name == interfaceToLoad.Name)
+                                {
+                                    hasRelevantType = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (hasRelevantType) break;
                     }
                 }
-            }
-            catch
+                catch { } // Not a valid .NET assembly — skip
+            } // MetadataLoadContext is disposed here (unloaded)
+
+            // Step 2: Only fully load the assembly if it has a relevant type
+            if (hasRelevantType)
             {
-                // Some DLLs might not be .NET assemblies — just skip them
+                try
+                {
+                    Assembly assembly = Assembly.LoadFrom(dllFile);
+                    foreach (Type type in assembly.GetTypes())
+                    {
+                        if (!type.IsAbstract && !type.IsInterface && interfaceToLoad.IsAssignableFrom(type))
+                        {
+                            // Register it in the container. Key = class name in lowercase.
+                            // Activator.CreateInstance creates a new instance when needed.
+                            services.AddKeyedTransient(
+                                interfaceToLoad,
+                                type.Name.ToLower(),
+                                (sp, key) => Activator.CreateInstance(type)!
+                            );
+                        }
+                    }
+                }
+                catch { } // Loading failed — skip
             }
         }
     }
