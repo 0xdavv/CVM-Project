@@ -9,6 +9,7 @@
 	<UseWindowsForms>true</UseWindowsForms>
 	<SignAssembly>True</SignAssembly>
 	<AssemblyOriginatorKeyFile></AssemblyOriginatorKeyFile>
+	<DelaySign>True</DelaySign>
   </PropertyGroup>
 
   <ItemGroup>

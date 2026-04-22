@@ -42,6 +42,29 @@ internal static class AssemblyLoader
     {
         // Get the folder where the CVM.exe lives
         string executingDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
+        // Read allowed assemblies from config
+        string configPath = Path.Combine(executingDirectory, "AssembliesToLoad.json");
+        List<string> allowedNames = new();
+
+        if (File.Exists(configPath))
+        {
+            string json = File.ReadAllText(configPath);
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+
+            // Support either "Assemblies" or "assemblies"
+            if (root.TryGetProperty("Assemblies", out JsonElement assembliesElement) || root.TryGetProperty("assemblies", out assembliesElement))
+            {
+                foreach (var item in assembliesElement.EnumerateArray())
+                {
+                    if (item.TryGetProperty("Name", out var nameProp) || item.TryGetProperty("name", out nameProp))
+                    {
+                        var n = nameProp.GetString();
+                        if (!string.IsNullOrWhiteSpace(n)) allowedNames.Add(n);
+                    }
+                }
+            }
+        }
 
         // Create a resolver with all dlls in the directory
         var resolver = new PathAssemblyResolver(Directory.GetFiles(executingDirectory, "*.dll"));
@@ -49,6 +72,13 @@ internal static class AssemblyLoader
         foreach (string dllFile in Directory.GetFiles(executingDirectory, "*.dll"))
         {
             bool hasRelevantType = false;
+
+            // Validate assembly name against config (if config provided)
+            string assemblyName = Path.GetFileNameWithoutExtension(dllFile);
+            if (allowedNames.Count > 0 && !allowedNames.Contains(assemblyName, StringComparer.OrdinalIgnoreCase))
+            {
+                throw new Exception($"Assembly '{assemblyName}' is not in AssembliesToLoad.json. Update the config to permit it.");
+            }
 
             // Step 1: Inspect safely with MetadataLoadContext (doesn't execute any code)
             using (var metadataContext = new MetadataLoadContext(resolver))
