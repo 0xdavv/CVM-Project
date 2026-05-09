@@ -1,12 +1,17 @@
 {
   "Assemblies": [
     {
-      "Name": "",
+      "Name": "CVM",
       "Version": "",
       "PublicKeyToken": ""
     },
     {
-      "Name": "",
+      "Name": "Debugger",
+      "Version": "",
+      "PublicKeyToken": ""
+    },
+    {
+      "Name": "SML Extensions",
       "Version": "",
       "PublicKeyToken": ""
     }

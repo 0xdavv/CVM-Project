@@ -2,7 +2,8 @@
   "profiles": {
     "CVM": {
       "commandName": "Project",
-      "commandLineArgs": "Sample.SML"
+      "commandLineArgs": "Sample.SML",
+      "workingDirectory": "C:\\Users\\adenu\\Downloads\\CVM_NEW\\CVM_NEW\\bin\\Debug\\net8.0-windows"
     }
   }
 }

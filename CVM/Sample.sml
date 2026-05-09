@@ -32,8 +32,7 @@ loadstring "--- Phase 4: Looping Countdown ---"
 writestring
 loadint 10
 %loopStart% decr
-    * %loopStart% decr
 gtint 1 loopStart
 loadstring "Count ="
 writestring
-writestring
+* writestring
