@@ -8,12 +8,12 @@
     {
       "Name": "Debugger",
       "Version": "",
-      "PublicKeyToken": ""
+      "PublicKeyToken": "b7ce4f69b3808aa6"
     },
     {
       "Name": "SML Extensions",
       "Version": "",
-      "PublicKeyToken": ""
+      "PublicKeyToken": "92f6fcb79121cbec"
     }
   ]
 }

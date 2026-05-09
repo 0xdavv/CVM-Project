@@ -102,6 +102,39 @@ internal static class AssemblyLoader
             {
                 try
                 {
+                    // Verify strong name token against config
+                    if (File.Exists(configPath))
+                    {
+                        string json2 = File.ReadAllText(configPath);
+                        using var doc2 = JsonDocument.Parse(json2);
+                        var root2 = doc2.RootElement;
+                        JsonElement asmArr2;
+                        if (root2.TryGetProperty("Assemblies", out asmArr2) || root2.TryGetProperty("assemblies", out asmArr2))
+                        {
+                            foreach (var item in asmArr2.EnumerateArray())
+                            {
+                                string? itemName = item.TryGetProperty("Name", out var np) ? np.GetString() : null;
+                                if (string.Equals(itemName, assemblyName, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    string? expectedToken = item.TryGetProperty("PublicKeyToken", out var tp) ? tp.GetString() : null;
+                                    if (!string.IsNullOrWhiteSpace(expectedToken))
+                                    {
+                                        AssemblyName asmName = AssemblyName.GetAssemblyName(dllFile);
+                                        byte[]? tokenBytes = asmName.GetPublicKeyToken();
+                                        string actualToken = tokenBytes != null
+                                            ? BitConverter.ToString(tokenBytes).Replace("-", "").ToLower()
+                                            : "";
+                                        if (!string.Equals(actualToken, expectedToken, StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            throw new Exception($"Assembly '{assemblyName}' failed strong name verification.");
+                                        }
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
                     Assembly assembly = Assembly.LoadFrom(dllFile);
                     foreach (Type type in assembly.GetTypes())
                     {

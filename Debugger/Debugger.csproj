@@ -10,6 +10,8 @@
 	<SignAssembly>True</SignAssembly>
 	<AssemblyOriginatorKeyFile></AssemblyOriginatorKeyFile>
 	<DelaySign>True</DelaySign>
+	<SignAssembly>true</SignAssembly>
+	<AssemblyOriginatorKeyFile>DebuggerKey.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>

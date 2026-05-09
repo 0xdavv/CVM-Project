@@ -8,6 +8,8 @@
 	<UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>	  
     <BaseOutputPath>..\bin\</BaseOutputPath>
+	<SignAssembly>true</SignAssembly>
+	<AssemblyOriginatorKeyFile>SMLExtensionsKey.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>
